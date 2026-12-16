@@ -243,3 +243,38 @@ def test_case_17():
     sch = ScheduleConfig(**schedule)
     schman = ScheduleManager(sch, dummy_week_nums, None)
     assert schman.nearest_future(sch.time) == datetime(2024, 10, 28, 0, 3)
+
+
+@freeze_time(DUMMY_NOW)
+def test_year_jump_with_nonexistent_day():
+    """A year jump to a nonexistent date (Feb 29 in 3000) must not crash."""
+    schedule = {
+        "time": {"year": [3000], "month": 2, "day": [28, 29], "hour": 1},
+        "message": "test",
+    }
+    sch = ScheduleConfig(**schedule)
+    schman = ScheduleManager(sch, dummy_week_nums, None)
+    assert schman.nearest_future(sch.time) == datetime(3000, 2, 28, 1, 0)
+
+
+@freeze_time(DUMMY_NOW)
+def test_year_jump_with_never_matching_month_and_day():
+    """Feb 31 never exists; the schedule simply never fires."""
+    schedule = {
+        "time": {"year": [3000], "month": 2, "day": 31, "hour": 1},
+        "message": "test",
+    }
+    sch = ScheduleConfig(**schedule)
+    schman = ScheduleManager(sch, dummy_week_nums, None)
+    assert schman.nearest_future(sch.time) is None
+
+
+@freeze_time(DUMMY_NOW)
+def test_year_jump_with_leap_day():
+    schedule = {
+        "time": {"year": [2028], "month": 2, "day": 29, "hour": 1},
+        "message": "test",
+    }
+    sch = ScheduleConfig(**schedule)
+    schman = ScheduleManager(sch, dummy_week_nums, None)
+    assert schman.nearest_future(sch.time) == datetime(2028, 2, 29, 1, 0)

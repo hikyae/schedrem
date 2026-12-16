@@ -1,3 +1,5 @@
+from datetime import datetime, timedelta
+
 from pydantic import (
     AliasChoices,
     BaseModel,
@@ -29,6 +31,18 @@ class WaitConfig(BaseModel):
             msg = f"{field_name} must be between {min_val} and {max_val}."
             raise ValueError(msg)
         return v
+
+    @model_validator(mode="after")
+    def validate_date(self):
+        """Check the date actually exists, e.g. day 31 in February is invalid."""
+        try:
+            datetime(self.year, self.month, self.day)
+        except ValueError as e:
+            msg = (
+                f"wait date {self.year}-{self.month:02d}-{self.day:02d} is invalid: {e}"
+            )
+            raise ValueError(msg) from e
+        return self
 
 
 class TimeConfig(BaseModel):
@@ -134,6 +148,17 @@ class ScheduleConfig(ActionConfig):
     delay: NonNegativeFloat = 0.0
     enabled: bool | None = None
     disabled: bool | None = None
+
+    @field_validator("delay")
+    @classmethod
+    def validate_delay(cls, v):
+        """Check the value fits in timedelta, which standby() adds to nexttime."""
+        try:
+            timedelta(seconds=v)
+        except (OverflowError, ValueError) as e:
+            msg = f"delay must fit in timedelta: {e}"
+            raise ValueError(msg) from e
+        return v
 
     @model_validator(mode="after")
     def validate_activation_flags(self):

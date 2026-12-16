@@ -1,4 +1,5 @@
 import asyncio
+import calendar
 import logging
 import subprocess
 import sys
@@ -160,11 +161,12 @@ class ScheduleManager:
             if candidate.year > max(tconf.year):
                 return None
             if candidate.year not in tconf.year:
-                candidate = datetime(
-                    min([y for y in tconf.year if y > candidate.year]),
-                    min(tconf.month) if tconf.month else 1,
-                    min(tconf.day) if tconf.day else 1,
-                )
+                year = min([y for y in tconf.year if y > candidate.year])
+                month = min(tconf.month) if tconf.month else 1
+                day = min(tconf.day) if tconf.day else 1
+                # avoid a nonexistent date, e.g. day 31 in February
+                day = min(day, calendar.monthrange(year, month)[1])
+                candidate = datetime(year, month, day)
 
         if (
             tconf.month

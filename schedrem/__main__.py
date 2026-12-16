@@ -1,6 +1,7 @@
 import json
 import logging
 import sys
+import traceback
 from pathlib import Path
 
 import psutil
@@ -17,6 +18,18 @@ from .util import (
     set_logger,
     take_action,
 )
+
+
+def exception_message(e: Exception) -> str:
+    """Unwrap an ExceptionGroup and append each sub-exception's summary."""
+    msg = f"{e.__class__.__name__}, {e}"
+    if isinstance(e, BaseExceptionGroup):
+        for sub in e.exceptions:
+            if isinstance(sub, BaseExceptionGroup):
+                msg += f"\n{exception_message(sub)}"
+            else:
+                msg += f"\n{sub.__class__.__name__}, {sub}"
+    return msg
 
 
 def action_mode(action) -> None:
@@ -83,8 +96,8 @@ def manager_mode(config) -> None:
             m.error(msg)
             sys.exit(msg)
         except Exception as e:
-            msg = f"{e.__class__.__name__}, {e}"
-            logging.debug(msg)
+            logging.debug(traceback.format_exception(e))
+            msg = exception_message(e)
             m = Messenger()
             m.warning(msg)
 
